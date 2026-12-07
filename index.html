@@ -13,37 +13,35 @@
 <body>
   <main class="shell">
     <header class="topbar">
-      <a class="wordmark" href="#" aria-label="Palm Player home"><span class="mark">✳</span> PALM<span class="muted">PLAYER</span></a>
-      <div class="top-meta"><span class="live-dot"></span> CAMERA INSTRUMENT <span class="version">BETA 01</span></div>
+      <a class="wordmark" href="#" aria-label="Palm Player home">PALM<span class="muted">PLAYER</span></a>
+      <div class="top-meta">CISC442 · Computer Vision</div>
     </header>
 
     <section class="intro">
-      <div class="eyebrow">A new way to play</div>
-      <h1>Make a chord<br />with your <em>hands.</em></h1>
-      <p>Show a finger shape to the camera. Hold it for a beat and hear your chord.</p>
+      <h1>Play chords with your <em>hands.</em></h1>
+      <p>Choose a pose from the guide, hold it in front of the camera, and play.</p>
     </section>
 
     <section class="studio">
       <div class="camera-panel">
-        <div class="panel-head"><span>01 / YOUR HAND</span><span id="cameraStatus" class="status">CAMERA OFF</span></div>
+        <div class="panel-head"><span>CAMERA</span><span id="cameraStatus" class="status">CAMERA OFF</span></div>
         <div class="camera-view" id="cameraView">
           <video id="video" playsinline></video>
           <canvas id="canvas"></canvas>
           <div class="camera-placeholder" id="placeholder">
-            <div class="hand-icon">☝</div>
-            <strong>Your camera becomes an instrument.</strong>
-            <span>Place one hand in view, palm facing you.</span>
+            <strong>Camera preview</strong>
+            <span>Start the camera, then hold one hand with your palm toward it.</span>
           </div>
           <div class="detected-badge" id="detectedBadge"><span class="live-dot"></span> HAND DETECTED</div>
           <div class="camera-hint" id="cameraHint">GOOD LIGHT · KEEP YOUR HAND IN FRAME</div>
         </div>
         <div class="camera-controls">
-          <button class="primary" id="startButton"><span class="button-icon">◉</span> Start camera</button>
+          <button class="primary" id="startButton">Start camera</button>
           <button class="camera-toggle" id="cameraToggle" disabled>Turn camera off</button>
-          <button class="sound-button" id="soundButton" disabled><span>▶</span> Enable sound</button>
+          <button class="sound-button" id="soundButton" disabled>Enable sound</button>
         </div>
         <div class="recording-tools">
-          <button class="record-button" id="recordButton" disabled><span class="record-dot">●</span> Start recording</button>
+          <button class="record-button" id="recordButton" disabled>Start recording</button>
           <span id="recordStatus">Enable sound before recording.</span>
         </div>
         <div class="recordings" id="recordings" aria-live="polite"></div>
@@ -51,12 +49,11 @@
       </div>
 
       <aside class="mapping-panel">
-        <div class="panel-head"><span>02 / CHORD MAP</span><button class="edit-label" id="editButton">POSE GUIDE</button></div>
+        <div class="panel-head"><span>CHORD GUIDE</span><button class="edit-label" id="editButton">POSE GUIDE</button></div>
         <div class="current-chord" id="currentChord">
           <div class="chord-overline">WAITING FOR A GESTURE</div>
-          <div class="chord-name">—<span></span></div>
+          <div class="chord-name">—</div>
           <div class="chord-desc">Your chord will appear here</div>
-          <div class="mini-keys" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="map-list">
           <div class="map-row" data-gesture="1000"><div class="shape"><b></b><b></b><b></b><b></b><b></b></div><div class="map-name"><strong>C major</strong><span>INDEX FINGER</span></div><div class="map-note">C</div></div>
@@ -69,10 +66,10 @@
           <div class="map-row" data-gesture="1101"><div class="shape"><b></b><b></b><b></b><b></b><b></b></div><div class="map-name"><strong>A dominant 7</strong><span>INDEX + MIDDLE + PINKY</span></div><div class="map-note">A7</div></div>
           <div class="map-row" data-gesture="0111"><div class="shape"><b></b><b></b><b></b><b></b><b></b></div><div class="map-name"><strong>E dominant 7</strong><span>MIDDLE + RING + PINKY</span></div><div class="map-note">E7</div></div>
         </div>
-        <div class="tip"><span>✦</span><p>Hold each pose for a moment. A new chord plays when your shape changes.</p></div>
+        <div class="tip"><p>Hold a pose briefly to play. Remove your hand and return it to repeat the same chord. The thumb is ignored.</p></div>
       </aside>
     </section>
-    <footer><span>PALM PLAYER <i>·</i> PLAY WITH WHAT YOU HAVE</span><span>MADE FOR YOUR HANDS <span class="footer-star">✳</span></span></footer>
+    <footer><span>Palm Player</span><span>Hand gesture music controller</span></footer>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
   <script src="app.js"></script>
