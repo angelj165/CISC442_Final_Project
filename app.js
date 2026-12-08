@@ -6,7 +6,6 @@ const ctx = canvas.getContext('2d');
 const startButton = document.getElementById('startButton');
 const cameraToggle = document.getElementById('cameraToggle');
 const soundButton = document.getElementById('soundButton');
-const demoButton = document.getElementById('demoButton');
 const swapHandsButton = document.getElementById('swapHandsButton');
 const debugToggle = document.getElementById('debugToggle');
 const statusEl = document.getElementById('cameraStatus');
@@ -22,7 +21,7 @@ const recordStatus = document.getElementById('recordStatus');
 const recordings = document.getElementById('recordings');
 const cameraHint = document.getElementById('cameraHint');
 
-// Expression HUD elements
+// Second-hand meters
 const exprStatus = document.getElementById('exprStatus');
 const meterVolBar = document.getElementById('meterVolBar');
 const meterVolVal = document.getElementById('meterVolVal');
@@ -31,7 +30,7 @@ const meterPitchVal = document.getElementById('meterPitchVal');
 const meterFilterBar = document.getElementById('meterFilterBar');
 const meterFilterVal = document.getElementById('meterFilterVal');
 
-// Debug & Test UI
+// Debug & test panel
 const debugPanel = document.getElementById('debugPanel');
 const debugTelemetry = document.getElementById('debugTelemetry');
 const runTestsButton = document.getElementById('runTestsButton');
@@ -49,13 +48,10 @@ const chordMap = {
   '0111': { name: 'E7', type: 'dominant 7', desc: 'E dominant 7', notes: [164.81, 207.65, 246.94, 311.13] }
 };
 
-// State
 let cameraStream = null;
 let hands = null;
 let cameraTask = null;
 let cameraGeneration = 0;
-let demoTimer = null;
-let demoStartTime = 0;
 
 let swapHands = false;
 let debugEnabled = false;
@@ -66,32 +62,26 @@ let exprGain = null;
 let chordFilter = null;
 let recordingDestination = null;
 
-// Active synth voice list: [{ oscs: OscillatorNode[], gain: GainNode }]
 const activeVoices = new Set();
-
-// CV temporal filters
 const featureMean = new PalmCV.FeatureMean();
 const gate = new PalmCV.Gate();
 const exprSmoother = new PalmCV.ExpressionSmoother();
 let lastSeen = 0;
 
-// Default modulation state when expression hand is absent
 const DEFAULT_EXPR = { volume: 0.75, pitchCents: 0, filterHz: 2600, pinchNorm: 0.70, rollDeg: 0, pinchRatio: 0.85 };
 let currentExpr = { ...DEFAULT_EXPR };
 
-// Recording state
 let mediaRecorder = null;
 let recordingChunks = [];
 let recordingTimer = null;
 let recordingStartedAt = 0;
 let recordingCount = 0;
 
-// --- Web Audio API Harmonic Synth + Real-Time Expression Bus ---
+// --- Audio Synthesis ---
 async function setupAudio() {
   if (!audioContext) {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
 
-    // Signal chain: [Voices] -> chordFilter (Low-pass) -> exprGain (Volume) -> masterGain -> Speakers & Recorder
     chordFilter = audioContext.createBiquadFilter();
     chordFilter.type = 'lowpass';
     chordFilter.frequency.value = DEFAULT_EXPR.filterHz;
@@ -119,7 +109,7 @@ function applyExpressionToAudio(expr) {
   currentExpr = expr;
   if (!audioContext || !audioEnabled) return;
   const now = audioContext.currentTime;
-  const tau = 0.03; // 30 ms time constant eliminates zipper noise/clicks
+  const tau = 0.03;
 
   exprGain.gain.setTargetAtTime(expr.volume, now, tau);
   chordFilter.frequency.setTargetAtTime(expr.filterHz, now, tau);
@@ -132,7 +122,7 @@ function applyExpressionToAudio(expr) {
 }
 
 function updateExpressionUI(expr, isActive) {
-  exprStatus.textContent = isActive ? 'ACTIVE · SCULPTING SOUND' : 'INACTIVE · DEFAULT MIX';
+  exprStatus.textContent = isActive ? 'ACTIVE' : 'OFF';
   exprStatus.classList.toggle('active', isActive);
 
   const volPct = Math.round(expr.volume * 100);
@@ -172,7 +162,6 @@ function playChord(chord) {
 
   const now = audioContext.currentTime;
   chord.notes.forEach((freq, i) => {
-    // Blending triangle + subtle sawtooth creates upper harmonics so low-pass filter sweeps are clearly audible
     const oscTri = audioContext.createOscillator();
     const oscSaw = audioContext.createOscillator();
     const sawMix = audioContext.createGain();
@@ -190,7 +179,6 @@ function playChord(chord) {
     const onset = now + i * 0.012;
     voiceGain.gain.setValueAtTime(0.0001, onset);
     voiceGain.gain.linearRampToValueAtTime(0.16, onset + 0.045);
-    // Sustain smoothly while chord hand holds pose so right hand can sculpt pitch/volume/filter
     voiceGain.gain.setTargetAtTime(0.095, onset + 0.4, 1.2);
 
     oscTri.connect(voiceGain);
@@ -226,7 +214,7 @@ function resetRecognition() {
   updateExpressionUI(DEFAULT_EXPR, false);
 }
 
-// --- Recording Controls ---
+// --- Recording ---
 function setRecordStatus(message, isError = false) {
   recordStatus.textContent = message;
   recordStatus.classList.toggle('error', isError);
@@ -293,10 +281,10 @@ function startRecording() {
     recordingStartedAt = Date.now();
     recordButton.classList.add('recording');
     recordButton.textContent = 'Stop recording';
-    setRecordStatus('REC 00:00 · Recording chords + expression');
+    setRecordStatus('REC 00:00 · Recording');
     recordingTimer = setInterval(() => {
       const s = Math.floor((Date.now() - recordingStartedAt) / 1000);
-      setRecordStatus(`REC ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} · Recording chords`);
+      setRecordStatus(`REC ${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')} · Recording`);
     }, 500);
   } catch (err) {
     console.error(err);
@@ -328,7 +316,7 @@ function showChord(key) {
   playChord(chord);
 }
 
-// --- Canvas Drawing + CV Debug Vectors ---
+// --- Canvas Drawing ---
 const LINKS = [
   [0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
   [5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],
@@ -356,14 +344,13 @@ function drawBasisAxes(context, normalized) {
   if (!normalized) return;
   const { wrist, ex, ey, scale } = normalized;
   const len = scale * 0.65;
-  // eY axis (wrist -> middle MCP) in cyan
   context.lineWidth = 3;
   context.strokeStyle = '#6be6ff';
   context.beginPath();
   context.moveTo(wrist[0], wrist[1]);
   context.lineTo(wrist[0] + ey[0] * len, wrist[1] + ey[1] * len);
   context.stroke();
-  // eX axis (perpendicular) in orange
+
   context.strokeStyle = '#ff906b';
   context.beginPath();
   context.moveTo(wrist[0], wrist[1]);
@@ -371,7 +358,7 @@ function drawBasisAxes(context, normalized) {
   context.stroke();
 }
 
-function drawPinchChordLine(context, pixels) {
+function drawPinchLine(context, pixels) {
   context.save();
   context.setLineDash([5, 4]);
   context.lineWidth = 2.5;
@@ -383,16 +370,19 @@ function drawPinchChordLine(context, pixels) {
   context.restore();
 }
 
-// --- Core Frame Processor (Shared by Live Webcam and No-Camera Demo) ---
-function processLandmarks(multiHandLandmarks, width, height, t = performance.now()) {
+// --- Frame Processing ---
+function onResults(results) {
+  const t = performance.now();
   lastSeen = t;
+  const width = video.videoWidth || 1280;
+  const height = video.videoHeight || 720;
   canvas.width = width;
   canvas.height = height;
   ctx.clearRect(0, 0, width, height);
 
-  const { chordHand, exprHand } = PalmCV.assignHands(multiHandLandmarks, swapHands);
+  const { chordHand, exprHand } = PalmCV.assignHands(results.multiHandLandmarks || [], swapHands);
 
-  // 1. Process Chord Hand
+  // Chord hand
   const measured = PalmCV.geometry(chordHand, width, height);
   const filtered = featureMean.update(measured.features, t);
   const pose = PalmCV.classifyFeatures(filtered);
@@ -407,7 +397,7 @@ function processLandmarks(multiHandLandmarks, width, height, t = performance.now
     }
   }
 
-  // 2. Process Expression Hand (Mi.Mu-inspired Sound Sculptor)
+  // Second hand (volume, pitch, filter)
   const rawExpr = exprHand ? PalmCV.expressionFeatures(exprHand, width, height, true) : null;
   const smoothExpr = exprSmoother.update(rawExpr, t);
 
@@ -419,7 +409,7 @@ function processLandmarks(multiHandLandmarks, width, height, t = performance.now
     updateExpressionUI(DEFAULT_EXPR, false);
   }
 
-  // 3. Draw Skeletons & Debug Overlays
+  // Draw hands
   if (chordHand) {
     const pts = chordHand.map(v => [v.x * width, v.y * height]);
     drawHand(ctx, pts, '#b9fa77', '#ecffd7');
@@ -428,54 +418,51 @@ function processLandmarks(multiHandLandmarks, width, height, t = performance.now
   if (exprHand) {
     const pts = exprHand.map(v => [v.x * width, v.y * height]);
     drawHand(ctx, pts, '#6be6ff', '#d8f9ff');
-    drawPinchChordLine(ctx, pts);
+    drawPinchLine(ctx, pts);
     if (debugEnabled && rawExpr) drawBasisAxes(ctx, rawExpr.normalized);
   }
 
-  // 4. Update HUD
+  // Update status text
   const handCount = (chordHand ? 1 : 0) + (exprHand ? 1 : 0);
   badge.style.display = handCount > 0 ? 'flex' : 'none';
-  badgeText.textContent = handCount === 2 ? '2 HANDS · CHORD + EXPRESSION' : '1 HAND · CHORD MODE';
+  badgeText.textContent = handCount === 2 ? '2 HANDS DETECTED' : 'HAND DETECTED';
   rows.forEach(r => r.classList.toggle('active', r.dataset.gesture === gate.accepted));
 
   if (!chordHand) {
-    cameraHint.textContent = 'SHOW 1 HAND FOR CHORDS · ADD 2ND HAND FOR VOLUME / PITCH / FILTER';
+    cameraHint.textContent = 'SHOW ONE HAND FOR CHORDS · ADD SECOND HAND FOR VOLUME & TONE';
   } else if (pose.key) {
-    const label = chordMap[pose.key].name;
-    cameraHint.textContent = `${label} (${pose.pattern})${exprHand ? ' · SCULPTING LIVE' : ' · ADD 2ND HAND TO SCULPT'}${audioEnabled ? '' : ' · ENABLE SOUND'}`;
+    cameraHint.textContent = `${chordMap[pose.key].name} · Hold steady${audioEnabled ? '' : ' · Enable sound to play'}`;
   } else {
-    cameraHint.textContent = `UNMAPPED POSE (${pose.pattern}) · ADJUST FINGERS`;
+    cameraHint.textContent = 'Pose not recognized. Adjust your fingers.';
   }
 
-  // 5. Update Debug Telemetry Text
+  // Update debug readout
   if (debugEnabled) {
     const fNames = ['Index ', 'Middle', 'Ring  ', 'Pinky '];
     const chordBlock = measured.features
-      ? `CHORD HAND | scale s=${measured.normalized.scale.toFixed(1)}px | pattern=${pose.pattern} | gate=${gate.accepted || 'none'}\n` +
+      ? `CHORD HAND | scale=${measured.normalized.scale.toFixed(1)}px | pattern=${pose.pattern} | active=${gate.accepted || 'none'}\n` +
         measured.features
           .map((f, i) => `  ${fNames[i]}: PIP=${f.pip.toFixed(1)}°  DIP=${f.dip.toFixed(1)}°  ratio=${f.ratio.toFixed(3)}`)
           .join('\n')
       : 'CHORD HAND | not detected';
 
     const exprBlock = smoothExpr
-      ? `\nEXPR HAND  | roll=${smoothExpr.rollDeg.toFixed(1)}° -> pitch=${smoothExpr.pitchCents.toFixed(0)}ct | pinch=${smoothExpr.pinchRatio.toFixed(2)} -> filter=${smoothExpr.filterHz.toFixed(0)}Hz | vol=${(smoothExpr.volume * 100).toFixed(0)}%`
-      : '\nEXPR HAND  | not detected (default mix active)';
+      ? `\nSECOND HAND | tilt=${smoothExpr.rollDeg.toFixed(1)}° (${smoothExpr.pitchCents.toFixed(0)}ct) | pinch=${smoothExpr.pinchRatio.toFixed(2)} (${smoothExpr.filterHz.toFixed(0)}Hz) | vol=${(smoothExpr.volume * 100).toFixed(0)}%`
+      : '\nSECOND HAND | not detected';
 
     debugTelemetry.textContent = chordBlock + exprBlock;
   }
 }
 
-// Stall safeguard
 setInterval(() => {
-  if ((cameraStream || demoTimer) && performance.now() - lastSeen > 700) {
+  if (cameraStream && performance.now() - lastSeen > 700) {
     resetRecognition();
     cameraHint.textContent = 'WAITING FOR CAMERA RESULTS';
   }
 }, 250);
 
-// --- Live Camera Lifecycle ---
+// --- Camera Lifecycle ---
 async function startCamera() {
-  stopDemo();
   if (cameraStream?.active || cameraTask) return;
   const generation = ++cameraGeneration;
   startButton.disabled = true;
@@ -497,15 +484,13 @@ async function startCamera() {
       minDetectionConfidence: 0.62,
       minTrackingConfidence: 0.58
     });
-    hands.onResults(r => {
-      if (generation === cameraGeneration) {
-        processLandmarks(r.multiHandLandmarks || [], video.videoWidth || 1280, video.videoHeight || 720);
-      }
-    });
+    hands.onResults(r => { if (generation === cameraGeneration) onResults(r); });
+
     placeholder.style.display = 'none';
-    statusEl.textContent = 'CAMERA ON (2-HAND)';
+    statusEl.textContent = 'CAMERA ON';
     statusEl.classList.add('on');
     cameraToggle.disabled = false;
+    soundButton.disabled = false;
     startButton.textContent = 'Camera on';
     lastSeen = performance.now();
 
@@ -524,7 +509,7 @@ async function startCamera() {
   } catch (err) {
     await stopCamera();
     statusEl.textContent = 'CAMERA UNAVAILABLE';
-    document.getElementById('permissionNote').textContent = err.message;
+    document.getElementById('permissionNote').textContent = err.message + ' Use localhost or HTTPS and allow camera access.';
   }
 }
 
@@ -544,75 +529,17 @@ async function stopCamera() {
   statusEl.textContent = 'CAMERA OFF';
   statusEl.classList.remove('on');
   cameraToggle.disabled = true;
-  startButton.textContent = 'Start camera';
-  startButton.disabled = false;
+  startButton.textContent = 'Stopping…';
+  startButton.disabled = true;
+  cameraHint.textContent = 'CAMERA OFF';
   if (pending) try { await pending; } catch (_) {}
   if (model) try { await model.close(); } catch (_) {}
+  startButton.textContent = 'Start camera';
+  startButton.disabled = false;
 }
 
-// --- Offline Sample Demo Mode (Runs exact CV + Audio pipeline without webcam) ---
-async function toggleDemo() {
-  if (demoTimer) {
-    stopDemo();
-    return;
-  }
-  if (cameraStream) await stopCamera();
-  placeholder.style.display = 'none';
-  statusEl.textContent = 'SAMPLE DEMO ACTIVE';
-  statusEl.classList.add('on');
-  demoButton.classList.add('active');
-  demoButton.textContent = 'Stop sample demo';
-
-  const progression = ['1000', '1100', '1110', '1111']; // C -> G -> Am -> F
-  demoStartTime = performance.now();
-
-  demoTimer = setInterval(() => {
-    const now = performance.now();
-    const elapsedSec = (now - demoStartTime) / 1000;
-    const idx = Math.floor(elapsedSec / 2.6) % progression.length;
-    const pattern = progression[idx];
-
-    // Synthetic Chord Hand (screen-left) with gentle natural sway
-    const chordHand = PalmCV.generateSyntheticHand(pattern, {
-      width: 1280,
-      height: 720,
-      tx: 0.72,
-      ty: 0.70,
-      scalePx: 155,
-      rollDeg: Math.sin(elapsedSec * 1.4) * 12
-    });
-
-    // Synthetic Expression Hand (screen-right) sweeping volume, pitch roll, and pinch filter
-    const exprHand = PalmCV.generateSyntheticHand('1111', {
-      width: 1280,
-      height: 720,
-      tx: 0.28,
-      ty: 0.50 + Math.sin(elapsedSec * 1.1) * 0.26,       // Height -> Volume swell
-      scalePx: 150,
-      rollDeg: Math.sin(elapsedSec * 2.1) * 35,           // Wrist roll -> Pitch bend
-      pinchRatio: 0.65 + Math.cos(elapsedSec * 1.7) * 0.42 // Pinch -> Filter sweep
-    });
-
-    processLandmarks([chordHand, exprHand], 1280, 720, now);
-  }, 33);
-}
-
-function stopDemo() {
-  if (!demoTimer) return;
-  clearInterval(demoTimer);
-  demoTimer = null;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  resetRecognition();
-  placeholder.style.display = 'flex';
-  badge.style.display = 'none';
-  statusEl.textContent = 'CAMERA OFF';
-  statusEl.classList.remove('on');
-  demoButton.classList.remove('active');
-  demoButton.textContent = 'Sample demo (No cam)';
-}
-
-// --- In-Browser Verification Runner (Mirrors test_suite.js) ---
-function runBrowserVerification() {
+// --- In-Browser Test Runner ---
+function runBrowserTests() {
   const lines = [];
   let passed = 0, failed = 0;
   const check = (name, cond, detail = '') => {
@@ -620,7 +547,6 @@ function runBrowserVerification() {
     else { failed++; lines.push(`FAIL | ${name}${detail ? ' — ' + detail : ''}`); }
   };
 
-  // 1. Similarity invariance test across rotations, scales, and aspect ratios
   let invOk = true;
   for (const pat of PalmCV.PATTERNS) {
     for (const rot of [-60, 0, 45, 135]) {
@@ -630,37 +556,31 @@ function runBrowserVerification() {
       }
     }
   }
-  check('Similarity Invariance (9 chords × 4 rotations × 3 scales = 108 cases)', invOk);
+  check('Rotation & scale invariance (108 cases)', invOk);
 
-  // 2. Aspect ratio invariance (16:9 vs 4:3 vs portrait 9:16)
   const arHand = PalmCV.generateSyntheticHand('1101', { width: 720, height: 1280, rollDeg: 30, scalePx: 140 });
-  check('Non-Square Aspect Ratio Correction (720×1280)', PalmCV.geometry(arHand, 720, 1280).key === '1101');
+  check('Aspect ratio correction (720x1280)', PalmCV.geometry(arHand, 720, 1280).key === '1101');
 
-  // 3. Expression hand scale-invariant pinch test
   const eNear = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { scalePx: 260, pinchRatio: 0.45 }), 1280, 720);
   const eFar = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { scalePx: 95, pinchRatio: 0.45 }), 1280, 720);
-  check('Scale-Invariant Pinch Filter', Math.abs(eNear.filterHz - eFar.filterHz) < 1e-6, `${eNear.filterHz.toFixed(1)}Hz vs ${eFar.filterHz.toFixed(1)}Hz`);
+  check('Scale-invariant pinch filter', Math.abs(eNear.filterHz - eFar.filterHz) < 1e-6, `${eNear.filterHz.toFixed(0)}Hz`);
 
-  // 4. Wrist roll deadzone & pitch bend symmetry
   const eFlat = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { rollDeg: 4 }), 1280, 720);
-  const eTiltPos = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { rollDeg: 45 }), 1280, 720);
-  const eTiltNeg = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { rollDeg: -45 }), 1280, 720);
-  check('Pitch Deadzone (±8°) & Symmetry (±200ct)', eFlat.pitchCents === 0 && Math.abs(eTiltPos.pitchCents - 200) < 1e-3 && Math.abs(eTiltNeg.pitchCents + 200) < 1e-3);
+  const ePos = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { rollDeg: 45 }), 1280, 720);
+  const eNeg = PalmCV.expressionFeatures(PalmCV.generateSyntheticHand('1111', { rollDeg: -45 }), 1280, 720);
+  check('Pitch deadzone & range (±200ct)', eFlat.pitchCents === 0 && Math.abs(ePos.pitchCents - 200) < 1e-3 && Math.abs(eNeg.pitchCents + 200) < 1e-3);
 
-  // 5. Temporal gate rejects transient flicker (<180ms)
   const g = new PalmCV.Gate(180, 220);
   const r1 = g.update('1000', 0), r2 = g.update('1000', 120), r3 = g.update('1100', 140), r4 = g.update('1100', 330);
-  check('Temporal Gate Rejects <180ms Flicker', r1.trigger === null && r2.trigger === null && r3.trigger === null && r4.trigger === '1100');
+  check('Temporal gate rejects <180ms flicker', r1.trigger === null && r2.trigger === null && r3.trigger === null && r4.trigger === '1100');
 
-  // 6. Quick Monte Carlo noise benchmark (450 noisy frames)
   let seed = 42;
   const rng = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
   let rawHits = 0, smoothHits = 0, total = 0;
   for (const pat of PalmCV.PATTERNS) {
     for (let trial = 0; trial < 50; trial++) {
       const fm = new PalmCV.FeatureMean(100);
-      let smoothedPose = null;
-      let rawPose = null;
+      let smoothedPose = null, rawPose = null;
       const rot = (rng() - 0.5) * 90;
       for (let f = 0; f < 4; f++) {
         const h = PalmCV.generateSyntheticHand(pat, { rollDeg: rot, noiseStdNorm: 0.008, rng });
@@ -673,19 +593,16 @@ function runBrowserVerification() {
       total++;
     }
   }
-  const rawAcc = ((rawHits / total) * 100).toFixed(1);
-  const smoothAcc = ((smoothHits / total) * 100).toFixed(1);
-  check('Monte Carlo Noise Benchmark (σ=0.008, n=450)', smoothHits >= rawHits, `Raw ${rawAcc}% -> Smoothed ${smoothAcc}%`);
+  check('Noise test (n=450)', smoothHits >= rawHits, `Raw ${((rawHits / total) * 100).toFixed(1)}% -> Smoothed ${((smoothHits / total) * 100).toFixed(1)}%`);
 
-  lines.push(`\nSummary: ${passed}/${passed + failed} checks passed. Run "node test_suite.js" for full 1,800-trial Confusion Matrix.`);
+  lines.push(`\n${passed}/${passed + failed} passed. Run "node test_suite.js" for the full confusion matrix.`);
   testOutput.hidden = false;
   testOutput.textContent = lines.join('\n');
 }
 
-// --- Event Wiring ---
+// --- Events ---
 startButton.addEventListener('click', startCamera);
 cameraToggle.addEventListener('click', stopCamera);
-demoButton.addEventListener('click', toggleDemo);
 
 swapHandsButton.addEventListener('click', () => {
   swapHands = !swapHands;
@@ -698,10 +615,10 @@ debugToggle.addEventListener('click', () => {
   debugEnabled = !debugEnabled;
   debugPanel.hidden = !debugEnabled;
   debugToggle.classList.toggle('active', debugEnabled);
-  debugToggle.textContent = debugEnabled ? 'CV Debug: On' : 'CV Debug: Off';
+  debugToggle.textContent = debugEnabled ? 'Debug: On' : 'Debug: Off';
 });
 
-runTestsButton.addEventListener('click', runBrowserVerification);
+runTestsButton.addEventListener('click', runBrowserTests);
 
 soundButton.addEventListener('click', async () => {
   try {
@@ -725,7 +642,6 @@ document.getElementById('editButton').addEventListener('click', () => {
   document.querySelector('.map-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 });
 
-// Draw finger silhouettes in chord guide
 rows.forEach(row => {
   const pattern = row.dataset.gesture;
   row.querySelectorAll('.shape b').forEach((finger, i) => {

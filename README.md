@@ -15,5 +15,8 @@ All video processing, CV math, audio synthesis, and verification tests run local
    py -m http.server 8000
    ```
 
+2. Go to http://localhost:8000/ to see website
+
+
 ## Running Tests
     node test_suite.js

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101313" />
-  <title>Palm Player · Two-Hand CV Synth</title>
+  <title>Palm Player</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,18 +14,18 @@
   <main class="shell">
     <header class="topbar">
       <a class="wordmark" href="#" aria-label="Palm Player home">PALM<span class="muted">PLAYER</span></a>
-      <div class="top-meta">CISC442 · Two-Hand Computer Vision Synth</div>
+      <div class="top-meta">CISC 442 · Computer Vision</div>
     </header>
 
     <section class="intro">
-      <h1>Play and sculpt chords with <em>both hands.</em></h1>
-      <p>Left hand triggers chords via similarity-normalized finger geometry. Right hand sculpts volume, pitch bend, and filter brightness in real time—inspired by Mi.Mu Gloves, without hardware.</p>
+      <h1>Play chords with your <em>hands.</em></h1>
+      <p>Hold a pose with one hand to play a chord. Bring in your second hand to control volume, pitch, and tone.</p>
     </section>
 
     <section class="studio">
       <div class="camera-panel">
         <div class="panel-head">
-          <span>CAMERA &amp; CV PIPELINE</span>
+          <span>CAMERA</span>
           <span id="cameraStatus" class="status">CAMERA OFF</span>
         </div>
 
@@ -34,26 +34,24 @@
           <canvas id="canvas"></canvas>
           <div class="camera-placeholder" id="placeholder">
             <strong>Camera preview</strong>
-            <span>Start the camera—or launch Sample Demo to test the two-hand CV pipeline without a webcam.</span>
+            <span>Start the camera, then hold one or both hands with your palms facing it.</span>
           </div>
           <div class="detected-badge" id="detectedBadge"><span class="live-dot"></span> <span id="badgeText">HAND DETECTED</span></div>
-          <div class="camera-hint" id="cameraHint">LEFT SIDE: CHORD HAND · RIGHT SIDE: EXPRESSION HAND</div>
+          <div class="camera-hint" id="cameraHint">LEFT: CHORDS · RIGHT: VOLUME, PITCH &amp; TONE</div>
         </div>
 
         <div class="camera-controls">
           <button class="primary" id="startButton">Start camera</button>
           <button class="camera-toggle" id="cameraToggle" disabled>Turn camera off</button>
-          <button class="sound-button" id="soundButton">Enable sound</button>
-          <button class="camera-toggle" id="demoButton">Sample demo (No cam)</button>
+          <button class="sound-button" id="soundButton" disabled>Enable sound</button>
           <button class="camera-toggle" id="swapHandsButton">Swap hands</button>
-          <button class="camera-toggle" id="debugToggle">CV Debug: Off</button>
+          <button class="camera-toggle" id="debugToggle">Debug: Off</button>
         </div>
 
-        <!-- Mi.Mu-inspired Second-Hand Expression HUD -->
         <div class="expression-panel">
           <div class="expr-head">
-            <span>EXPRESSION HAND (RIGHT)</span>
-            <span id="exprStatus" class="expr-status">INACTIVE · DEFAULT MIX</span>
+            <span>SECOND HAND</span>
+            <span id="exprStatus" class="expr-status">OFF</span>
           </div>
           <div class="expr-meters">
             <div class="meter">
@@ -61,11 +59,11 @@
               <div class="meter-track"><div class="meter-fill" id="meterVolBar" style="width:75%"></div></div>
             </div>
             <div class="meter">
-              <div class="meter-label"><span>PITCH BEND (WRIST ROLL)</span><span id="meterPitchVal">0 ct</span></div>
+              <div class="meter-label"><span>PITCH (TILT)</span><span id="meterPitchVal">0 ct</span></div>
               <div class="meter-track"><div class="meter-fill pitch" id="meterPitchBar" style="width:50%"></div></div>
             </div>
             <div class="meter">
-              <div class="meter-label"><span>FILTER (PINCH APERTURE)</span><span id="meterFilterVal">2600 Hz</span></div>
+              <div class="meter-label"><span>TONE (PINCH)</span><span id="meterFilterVal">2600 Hz</span></div>
               <div class="meter-track"><div class="meter-fill filter" id="meterFilterBar" style="width:70%"></div></div>
             </div>
           </div>
@@ -77,17 +75,16 @@
         </div>
         <div class="recordings" id="recordings" aria-live="polite"></div>
 
-        <!-- Collapsible CV Debug & In-Browser Verification Panel -->
         <div class="debug-panel" id="debugPanel" hidden>
           <div class="debug-head">
-            <span>LIVE CV TELEMETRY &amp; AUTOMATED TESTS</span>
-            <button class="camera-toggle small" id="runTestsButton">Run Verification Suite</button>
+            <span>CV DEBUG</span>
+            <button class="camera-toggle small" id="runTestsButton">Run tests</button>
           </div>
-          <pre id="debugTelemetry">Enable camera or sample demo to inspect similarity transform scale (s), PIP/DIP angles, ratios, and expression vectors.</pre>
+          <pre id="debugTelemetry">Start the camera to see hand scale, joint angles, and second-hand values.</pre>
           <pre id="testOutput" class="test-output" hidden></pre>
         </div>
 
-        <div class="permission-note" id="permissionNote">Camera stays on this device. All landmark geometry, audio synthesis, and tests run locally in-browser.</div>
+        <div class="permission-note" id="permissionNote">Camera stays on this device. Chord recordings stay on this page unless you download them.</div>
       </div>
 
       <aside class="mapping-panel">
@@ -95,7 +92,7 @@
         <div class="current-chord" id="currentChord">
           <div class="chord-overline">WAITING FOR A GESTURE</div>
           <div class="chord-name">—</div>
-          <div class="chord-desc">Hold a pose with your chord hand</div>
+          <div class="chord-desc">Your chord will appear here</div>
         </div>
         <div class="map-list">
           <div class="map-row" data-gesture="1000"><div class="shape"><b></b><b></b><b></b><b></b><b></b></div><div class="map-name"><strong>C major</strong><span>INDEX FINGER</span></div><div class="map-note">C</div></div>
@@ -109,12 +106,12 @@
           <div class="map-row" data-gesture="0111"><div class="shape"><b></b><b></b><b></b><b></b><b></b></div><div class="map-name"><strong>E dominant 7</strong><span>MIDDLE + RING + PINKY</span></div><div class="map-note">E7</div></div>
         </div>
         <div class="tip">
-          <p><strong>2-Hand Expression:</strong> Raise/lower right hand for <em>volume</em>, tilt wrist left/right for <em>pitch bend</em> (±200 cents), and pinch thumb &amp; index to sweep the <em>low-pass filter</em>.</p>
+          <p>Hold a pose briefly to play. Use your second hand to adjust volume (height), pitch (wrist tilt), and tone (pinch). The thumb is ignored for chords.</p>
         </div>
       </aside>
     </section>
 
-    <footer><span>Palm Player · CISC 442</span><span>Two-hand geometric CV instrument</span></footer>
+    <footer><span>Palm Player</span><span>Hand gesture music controller</span></footer>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
