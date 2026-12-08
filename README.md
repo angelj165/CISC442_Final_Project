@@ -1,43 +1,19 @@
-# Palm Player
+# Palm Player — Two-Hand Computer Vision Synthesizer (CISC 442)
 
-Palm Player is a small browser instrument that uses a webcam to recognize hand poses and play synthesized chords. Camera frames are processed in the browser and are not uploaded.
+Palm Player is a browser-based, hardware-free musical instrument inspired by Imogen Heap’s Mi.Mu Gloves. Using a webcam, it tracks both hands in real time:
+- **Chord Hand (Screen-Left):** Classifies 9 finger poses using custom 2D similarity normalization ($H = S R T$), joint-angle and straightness geometry, temporal smoothing, and a hysteresis gate.
+- **Expression Hand (Screen-Right):** Continuously sculpts **volume** (palm height), **pitch bend** (wrist roll angle with center deadzone), and **low-pass filter cutoff** (scale-invariant thumb–index pinch aperture).
 
-## Run locally
+All video processing, CV math, audio synthesis, and verification tests run locally in the browser.
 
-From this folder, start a local web server:
+## Quick Start
 
-```sh
-python3 -m http.server 8000
-```
+1. Start a local HTTP server from this directory:
+   ```sh
+   python3 -m http.server 8000
+   python -m http.server 8000
+   py -m http.server 8000
+   ```
 
-Open [http://localhost:8000](http://localhost:8000), allow camera access, then select **Enable sound**. Keep the terminal window open while using the app.
-
-## Chord gestures
-
-Raise the listed fingers; the thumb is ignored.
-
-| Chord | Gesture |
-| --- | --- |
-| C major | Index |
-| G major | Index + middle |
-| A minor | Index + middle + ring |
-| F major | Index + middle + ring + pinky |
-| D minor | Closed hand |
-| E minor | Index + ring |
-| D major | Index + pinky |
-| A7 | Index + middle + pinky |
-| E7 | Middle + ring + pinky |
-
-Hold a pose briefly to trigger its chord. Other poses fall back to a chord based on how many fingers are raised.
-
-## Recording
-
-Select **Enable sound**, then **Start recording** to capture the generated chord audio. Stop the take to play it back, download it, or delete it from the page. Recordings are kept in the current page session unless downloaded; they are not uploaded.
-
-## Files
-
-- `index.html` — page structure and hand pose map
-- `styles.css` — layout and styling
-- `app.js` — webcam tracking, gesture matching, audio synthesis, and recording
-
-Hand tracking is loaded from MediaPipe Hands on jsDelivr.
+## Running Tests
+    node test_suite.js

@@ -4,3 +4,25 @@
 .camera-controls{flex-wrap:wrap}
 
 .intro{padding:38px 0 28px}.intro h1{font-size:clamp(30px,4vw,46px);line-height:1.16;letter-spacing:-.035em}.intro p{line-height:1.6;max-width:650px}.camera-placeholder{padding:24px}.camera-placeholder strong{font-size:16px}.camera-placeholder span{line-height:1.6;max-width:310px}.live-dot{box-shadow:none}.top-meta{letter-spacing:.015em;text-transform:none}.camera-hint{font-size:10px;letter-spacing:.015em;right:16px;line-height:1.5}.tip{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0 0}.tip p{font-size:11px}button:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:3px}.chord-name.playing{color:var(--green)}footer{letter-spacing:.02em;text-transform:none}@media(max-width:420px){.topbar{align-items:flex-start;justify-content:center;flex-direction:column;gap:8px}.intro{padding:28px 0 24px}}
+
+
+/* Expression Hand HUD */
+.expression-panel{margin:0 17px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:var(--panel2)}
+.expr-head{display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);letter-spacing:.06em;color:#9da69d;margin-bottom:10px}
+.expr-status{color:#77817a}
+.expr-status.active{color:#6be6ff}
+.expr-meters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.meter-label{display:flex;justify-content:space-between;font:9px var(--mono);color:#9aa49b;margin-bottom:5px}
+.meter-track{height:6px;border-radius:99px;background:#101412;overflow:hidden;border:1px solid #2b332e}
+.meter-fill{height:100%;background:var(--green);transition:width .06s linear}
+.meter-fill.pitch{background:#6be6ff}
+.meter-fill.filter{background:var(--orange)}
+
+/* Debug & Verification Drawer */
+.debug-panel{margin:0 17px 14px;padding:12px 14px;border:1px solid #33433b;border-radius:6px;background:#111514}
+.debug-head{display:flex;justify-content:space-between;align-items:center;font:10px var(--mono);color:var(--green);margin-bottom:8px}
+.camera-toggle.small{height:28px;font-size:10px;padding:0 10px}
+.camera-toggle.active{border-color:var(--green);color:var(--green);background:#1b261c}
+.debug-panel pre{margin:0;font:10px/1.5 var(--mono);color:#c3cec4;white-space:pre-wrap;overflow-x:auto}
+.test-output{margin-top:10px !important;padding-top:10px;border-top:1px solid var(--line);color:#a7f3d0 !important;max-height:240px;overflow-y:auto}
+@media(max-width:680px){.expr-meters{grid-template-columns:1fr}}
